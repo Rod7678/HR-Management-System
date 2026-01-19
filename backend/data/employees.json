@@ -1,0 +1,29 @@
+[
+  {
+    "id": 1,
+    "name": "Admin User",
+    "email": "admin@hrms.com",
+    "password": "admin",
+    "role": "Admin",
+    "position": "System Administrator",
+    "salary": 50000
+  },
+  {
+    "id": 2,
+    "name": "abhay katariya",
+    "email": "abhay@hrms.com",
+    "password": "123",
+    "role": "Employee",
+    "position": "Software Engineer",
+    "salary": 40000
+  },
+  {
+    "id": 1766235400732,
+    "name": "Mayuri Lamkhade",
+    "email": "mayuri@hrms.com",
+    "password": "123457",
+    "role": "Employee",
+    "position": "HR ",
+    "salary": "30000"
+  }
+]

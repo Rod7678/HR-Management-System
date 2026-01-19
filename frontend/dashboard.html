@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HRMS Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .sidebar { min-height: 100vh; background-color: #343a40; }
+        .nav-link { cursor: pointer; }
+        .nav-link:hover { background-color: #495057; }
+        .card { border: none; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="d-flex">
+        <div class="sidebar p-3 text-white" style="width: 250px;">
+            <h4 class="mb-3">HRMS Portal</h4>
+            <hr>
+            
+            <div class="mb-3">
+                <small class="text-white-50">Logged in as:</small><br>
+                <strong id="welcomeMsg">Loading...</strong>
+                <p id="userRoleDisplay" class="badge bg-warning text-dark mt-1">Role: ...</p>
+            </div>
+
+            <ul class="nav flex-column mb-4 d-none" id="adminMenu">
+                <li class="nav-item mb-2">
+                    <a class="nav-link text-white active" onclick="showAdminPage('dashboard')">
+                        📊 Dashboard
+                    </a>
+                </li>
+                <li class="nav-item mb-2">
+                    <a class="nav-link text-white" onclick="showAdminPage('payroll')">
+                        💰 Payroll
+                    </a>
+                </li>
+            </ul>
+
+            <button onclick="logout()" class="btn btn-danger w-100 mt-auto">Logout</button>
+        </div>
+
+        <div class="container-fluid p-4 bg-light" style="height: 100vh; overflow-y: auto;">
+            
+            <div id="adminSection" class="d-none">
+                
+                <div id="adminDashboardView">
+                    <h3 class="mb-4">Admin Dashboard</h3>
+                    
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="card p-3 shadow-sm border-start border-4 border-primary">
+                                <h6 class="text-muted">Total Employees</h6>
+                                <h2 id="totalEmp" class="text-primary mb-0">0</h2>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card p-3 shadow-sm border-start border-4 border-warning">
+                                <h6 class="text-muted">Pending Leaves</h6>
+                                <h2 id="pendingLeaves" class="text-warning mb-0">0</h2>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mt-4 shadow-sm">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                            <h5 class="mb-0">Manage Leave Requests</h5>
+                            <button onclick="downloadReport()" class="btn btn-success btn-sm">
+                                ⬇ Export CSV
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Type</th>
+                                        <th>Dates</th>
+                                        <th>Total Leaves</th>
+                                        <th>Status</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminLeaveTable">
+                                    </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-5 mb-3">
+                        <h5>All Employees</h5>
+                        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addEmployeeModal">
+                            + Add Employee
+                        </button>
+                    </div>
+                    <div class="card shadow-sm">
+                        <div class="card-body p-0">
+                            <table class="table table-striped mb-0">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Role</th>
+                                        <th>Salary</th>
+                                        <th>Actions</th> </tr>
+                                </thead>
+                                <tbody id="employeeTableBody">
+                                    </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="adminPayrollView" class="d-none">
+                    <h3 class="mb-4">💰 Payroll Management</h3>
+                    
+                    <div class="card p-4 shadow-sm border-top border-4 border-success mb-4">
+                        <h5>Process New Payment</h5>
+                        <form id="payrollForm" class="row g-3 mt-1">
+                            <div class="col-md-4">
+                                <label class="form-label">Select Employee</label>
+                                <select id="payrollEmpSelect" class="form-select" required>
+                                    <option value="">Loading...</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Month</label>
+                                <input type="month" id="payrollMonth" class="form-control" required>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Bonus ($)</label>
+                                <input type="number" id="payrollBonus" class="form-control" value="0">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">Deductions ($)</label>
+                                <input type="number" id="payrollDeduct" class="form-control" value="0">
+                            </div>
+                            <div class="col-md-1 d-flex align-items-end">
+                                <button type="submit" class="btn btn-success w-100">Pay</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-white py-3">
+                            <h5 class="mb-0">Payment History</h5>
+                        </div>
+                        <div class="card-body p-0">
+                            <table class="table table-striped mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Employee</th>
+                                        <th>Month</th>
+                                        <th>Base Salary</th>
+                                        <th>Net Pay</th>
+                                        <th>Date Processed</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="payrollTableBody">
+                                    </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div id="employeeSection" class="d-none">
+                <h3 class="mb-4">My Dashboard</h3>
+                
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="card p-4 shadow-sm bg-success text-white">
+                            <h5>My Base Salary</h5>
+                            <h2 id="mySalary" class="mb-0">$0.00</h2>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card p-4 shadow-sm border-0 d-flex justify-content-center align-items-center bg-white" style="height: 100%;">
+                            <button class="btn btn-warning btn-lg w-100" data-bs-toggle="modal" data-bs-target="#applyLeaveModal">
+                                📅 Apply for Leave
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-4 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0">My Leave History</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Type</th>
+                                    <th>Start Date</th>
+                                    <th>End Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="myLeaveTable">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card mt-4 shadow-sm">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0">My Payment History</h5>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Month</th>
+                                    <th>Status</th>
+                                    <th>Net Pay</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="myPayrollTable">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal fade" id="addEmployeeModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add New Employee</h5>
+                    <button class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="addEmployeeForm">
+                        <input type="text" id="empName" class="form-control mb-2" placeholder="Full Name" required>
+                        <input type="email" id="empEmail" class="form-control mb-2" placeholder="Email" required>
+                        <input type="date" id="empDob" class="form-control mb-2" required>
+                        <input type="password" id="empPassword" class="form-control mb-2" placeholder="Password" required>
+                        <select id="empRole" class="form-select mb-2">
+                            <option value="Employee">Employee</option>
+                            <option value="HR">HR</option>
+                            <option value="Admin">Admin</option>
+                        </select>
+                        <input type="text" id="empPosition" class="form-control mb-2" placeholder="Position" required>
+                        <input type="number" id="empSalary" class="form-control mb-2" placeholder="Base Salary" required>
+                        <button type="submit" class="btn btn-primary w-100 mt-2">Save Employee</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="editEmployeeModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Edit Employee</h5>
+                    <button class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="editEmployeeForm">
+                        <input type="hidden" id="editEmpId"> <label>Name</label>
+                        <input type="text" id="editEmpName" class="form-control mb-2" required>
+                        <label>Email</label>
+                        <input type="email" id="editEmpEmail" class="form-control mb-2" required>
+                        <label>Role</label>
+                        <select id="editEmpRole" class="form-select mb-2">
+                            <option value="Employee">Employee</option>
+                            <option value="HR">HR</option>
+                            <option value="Admin">Admin</option>
+                        </select>
+                        <label>Position</label>
+                        <input type="text" id="editEmpPosition" class="form-control mb-2" required>
+                        <label>Salary</label>
+                        <input type="number" id="editEmpSalary" class="form-control mb-2" required>
+                        <button type="submit" class="btn btn-primary w-100 mt-2">Update Changes</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="applyLeaveModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Apply for Leave</h5>
+                    <button class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="applyLeaveForm">
+                        <label>Leave Type</label>
+                        <select id="leaveType" class="form-select mb-2">
+                            <option value="Sick">Sick Leave</option>
+                            <option value="Casual">Casual Leave</option>
+                            <option value="Earned">Earned Leave</option>
+                        </select>
+                        <label>Start Date</label>
+                        <input type="date" id="leaveStart" class="form-control mb-2" required>
+                        <label>End Date</label>
+                        <input type="date" id="leaveEnd" class="form-control mb-2" required>
+                        <button type="submit" class="btn btn-warning w-100 mt-2">Submit Request</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
